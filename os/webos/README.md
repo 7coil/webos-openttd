@@ -66,11 +66,23 @@ Put the file in the `public/` folder.
 
 ### Default settings
 
-`public/openttd.default.cfg` holds the settings a fresh install starts with: fullscreen, GUI scale, base sets and volumes,
+`public/openttd.default.cfg` holds the settings a fresh install starts with: fullscreen, GUI scale and volumes,
 plus a few that suit a TV, such as opening the on-screen keyboard with a single click and autosaving every 5 minutes.
+It doesn't name base sets (see below): OpenTTD shows an error at startup when a set named there isn't installed.
 On startup OpenTTD copies it to `.config/openttd/openttd.cfg` in the app folder, but only when that file doesn't exist yet.
 Don't ship an `openttd.cfg` in the package itself: installing an update overwrites every file in the package, so the player's settings would be reset.
 Settings and saves (`.local/share/openttd/`) are not part of the package, so installing an update leaves them alone; uninstalling the app deletes them.
+
+### Base graphics, sounds and music
+
+The package doesn't include OpenGFX, OpenSFX or OpenMSX, which keeps it about 19 MB smaller. Players get them in the game instead:
+
+- **Graphics:** on first launch OpenTTD finds no graphics set and offers to download OpenGFX. This needs an internet connection;
+  without one, or if the download fails, the game can't start.
+- **Sound effects and music:** these aren't part of that offer. Players download OpenSFX and OpenMSX from **Online Content** in the main menu,
+  then pick them under **Game Options** (Sound set, Music set). Until then the game has no sound effects or music.
+
+Downloads go to `.local/share/openttd/content_download/` in the app folder, so they survive updates like saves do.
 
 ## Releasing
 
