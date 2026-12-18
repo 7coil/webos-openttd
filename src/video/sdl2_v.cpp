@@ -335,6 +335,35 @@ static constexpr SDLVkMapping _vk_mapping[] = {
 	AS(SDLK_PERIOD,  WKC_PERIOD)
 };
 
+#ifdef WEBOS
+/**
+ * LG WebOS: SDL text input stays off (see EditBoxGainedFocus()), so typed characters come from
+ * the key symbol, which is always the unshifted character. Apply Shift and Caps Lock to it,
+ * assuming a US keyboard layout.
+ * @param c The character of the key symbol.
+ * @param mod The active key modifiers.
+ * @return The character the key types with these modifiers.
+ */
+static char32_t WebOSApplyShift(char32_t c, uint16_t mod)
+{
+	const bool shift = (mod & KMOD_SHIFT) != 0;
+
+	if (c >= 'a' && c <= 'z') {
+		const bool caps = (mod & KMOD_CAPS) != 0;
+		return shift != caps ? c - 'a' + 'A' : c;
+	}
+
+	if (!shift || c >= 0x80) return c;
+
+	static constexpr std::string_view unshifted = "`1234567890-=[]\\;',./";
+	static constexpr std::string_view shifted   = "~!@#$%^&*()_+{}|:\"<>?";
+	static_assert(unshifted.size() == shifted.size());
+
+	auto pos = unshifted.find(static_cast<char>(c));
+	return pos == std::string_view::npos ? c : static_cast<char32_t>(shifted[pos]);
+}
+#endif
+
 static uint ConvertSdlKeyIntoMy(SDL_Keysym *sym, char32_t *character)
 {
 	uint key = 0;
@@ -364,7 +393,11 @@ static uint ConvertSdlKeyIntoMy(SDL_Keysym *sym, char32_t *character)
 		unprintable) {
 		*character = WKC_NONE;
 	} else {
+#ifdef WEBOS
+		*character = WebOSApplyShift(sym->sym, sym->mod);
+#else
 		*character = sym->sym;
+#endif
 	}
 
 	return key;
