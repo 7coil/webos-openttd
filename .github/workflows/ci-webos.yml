@@ -31,6 +31,21 @@ jobs:
       with:
         node-version: 22
 
+    - name: Check package version
+      run: |
+        # appinfo.json's version is <OpenTTD major>.<OpenTTD minor>.<port build> (see os/webos/README.md).
+        OPENTTD_VERSION=$(sed -n 's/^ *VERSION \([0-9]*\.[0-9]*\)$/\1/p' CMakeLists.txt | head -n 1)
+        PACKAGE_VERSION=$(node -p 'require("./os/webos/public/appinfo.json").version')
+        if [ -z "$OPENTTD_VERSION" ]; then
+          echo "::error::Couldn't read the OpenTTD version from CMakeLists.txt."
+          exit 1
+        fi
+        if ! echo "$PACKAGE_VERSION" | grep -qE "^${OPENTTD_VERSION//./\\.}\.[0-9]+$"; then
+          echo "::error::os/webos/public/appinfo.json has version $PACKAGE_VERSION; it must be $OPENTTD_VERSION.<port build> to match OpenTTD $OPENTTD_VERSION."
+          exit 1
+        fi
+        echo "Package version $PACKAGE_VERSION matches OpenTTD $OPENTTD_VERSION."
+
     - name: Install dependencies
       run: |
         sudo apt-get update

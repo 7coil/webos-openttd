@@ -73,6 +73,20 @@ Settings and saves (`.local/share/openttd/`) are not part of the package, so ins
 
 ## Releasing
 
+### Version numbers
+
+The package version in `public/appinfo.json` is `<OpenTTD major>.<OpenTTD minor>.<port build>`, for example `15.3.3`:
+
+- The first two numbers are the OpenTTD release the package is built from (`VERSION` in the top-level `CMakeLists.txt`).
+  CI fails if they don't match, so a merge of a new OpenTTD release can't go out under the old version.
+- The last number counts the port's own releases of that OpenTTD version. Bump it for every release (`15.3.3` → `15.3.4`),
+  and start again at `0` for a new OpenTTD release (`16.0.0`).
+
+webOS and the Homebrew Channel only offer an update when the version goes up, so it must never go down.
+Never change the app `id` (`com.leondrolio.x.openttd`): a new id installs as a separate app, and the player's saves and settings stay behind in the old one.
+
+### Publishing a release
+
 1. Bump `version` in `public/appinfo.json` and get that change into the `webos` branch.
 2. Tag that commit as `webos-<version>` and push the tag:
 
