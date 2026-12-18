@@ -30,6 +30,8 @@
 #	include "../hotkeys.h"
 #	include "../highscore.h"
 #	include "../window_gui.h"
+#	include "../saveload/saveload.h"
+#	include <chrono>
 #endif
 
 #include "../safeguards.h"
@@ -440,6 +442,29 @@ static void WebOSSaveConfig()
 	WindowDesc::SaveToConfig();
 	SaveToHighScore();
 }
+
+/**
+ * LG WebOS: for the same reason, save the game in progress, to the file OpenTTD's
+ * "autosave on exit" also uses (autosave/exit.sav). The save isn't threaded, so it is
+ * complete before the TV can kill the app.
+ */
+static void WebOSSaveGame()
+{
+	if (_game_mode != GM_NORMAL) return;
+
+	/* Closing the app sends both focus-lost and quit, and pop-ups on the TV may take the focus
+	 * as well: save at most once a minute. */
+	using Clock = std::chrono::steady_clock;
+	static std::optional<Clock::time_point> last_save;
+	const Clock::time_point now = Clock::now();
+	if (last_save.has_value() && now - *last_save < std::chrono::minutes(1)) return;
+	last_save = now;
+
+	Debug(sl, 1, "LG WebOS: saving the game as the app is closed or sent to the background");
+	if (SaveOrLoad("exit.sav", SLO_SAVE, DFT_GAME_FILE, AUTOSAVE_DIR, false) != SL_OK) {
+		Debug(sl, 0, "LG WebOS: saving the game failed");
+	}
+}
 #endif
 
 bool VideoDriver_SDL_Base::PollEvent()
@@ -526,6 +551,7 @@ bool VideoDriver_SDL_Base::PollEvent()
 		case SDL_QUIT:
 #ifdef WEBOS
 			WebOSSaveConfig();
+			WebOSSaveGame();
 #endif
 			HandleExitGameRequest();
 			break;
@@ -593,6 +619,7 @@ bool VideoDriver_SDL_Base::PollEvent()
 			} else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
 				/* LG WebOS: the app is being closed or sent to the background. */
 				WebOSSaveConfig();
+				WebOSSaveGame();
 #endif
 			}
 			break;

@@ -73,6 +73,13 @@ On startup OpenTTD copies it to `.config/openttd/openttd.cfg` in the app folder,
 Don't ship an `openttd.cfg` in the package itself: installing an update overwrites every file in the package, so the player's settings would be reset.
 Settings and saves (`.local/share/openttd/`) are not part of the package, so installing an update leaves them alone; uninstalling the app deletes them.
 
+### When the TV closes the app
+
+The TV can kill the app shortly after closing it or sending it to the background (for example with the Home button),
+before OpenTTD shuts down normally. So when the window loses focus or the TV asks the app to quit, the port saves
+the settings, and during a game also saves the game to `autosave/exit.sav` (the file OpenTTD's "autosave on exit" uses).
+Players find it under Load Game, in the `autosave` folder. The game is saved at most once a minute this way.
+
 ### Base graphics, sounds and music
 
 The package doesn't include OpenGFX, OpenSFX or OpenMSX, which keeps it about 19 MB smaller. Players get them in the game instead:
