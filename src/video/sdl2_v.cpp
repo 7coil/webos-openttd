@@ -30,6 +30,8 @@
 #	include "../hotkeys.h"
 #	include "../highscore.h"
 #	include "../window_gui.h"
+#	include "../saveload/saveload.h"
+#	include <chrono>
 #endif
 
 #include "../safeguards.h"
@@ -335,6 +337,35 @@ static constexpr SDLVkMapping _vk_mapping[] = {
 	AS(SDLK_PERIOD,  WKC_PERIOD)
 };
 
+#ifdef WEBOS
+/**
+ * LG WebOS: SDL text input stays off (see EditBoxGainedFocus()), so typed characters come from
+ * the key symbol, which is always the unshifted character. Apply Shift and Caps Lock to it,
+ * assuming a US keyboard layout.
+ * @param c The character of the key symbol.
+ * @param mod The active key modifiers.
+ * @return The character the key types with these modifiers.
+ */
+static char32_t WebOSApplyShift(char32_t c, uint16_t mod)
+{
+	const bool shift = (mod & KMOD_SHIFT) != 0;
+
+	if (c >= 'a' && c <= 'z') {
+		const bool caps = (mod & KMOD_CAPS) != 0;
+		return shift != caps ? c - 'a' + 'A' : c;
+	}
+
+	if (!shift || c >= 0x80) return c;
+
+	static constexpr std::string_view unshifted = "`1234567890-=[]\\;',./";
+	static constexpr std::string_view shifted   = "~!@#$%^&*()_+{}|:\"<>?";
+	static_assert(unshifted.size() == shifted.size());
+
+	auto pos = unshifted.find(static_cast<char>(c));
+	return pos == std::string_view::npos ? c : static_cast<char32_t>(shifted[pos]);
+}
+#endif
+
 static uint ConvertSdlKeyIntoMy(SDL_Keysym *sym, char32_t *character)
 {
 	uint key = 0;
@@ -364,7 +395,11 @@ static uint ConvertSdlKeyIntoMy(SDL_Keysym *sym, char32_t *character)
 		unprintable) {
 		*character = WKC_NONE;
 	} else {
+#ifdef WEBOS
+		*character = WebOSApplyShift(sym->sym, sym->mod);
+#else
 		*character = sym->sym;
+#endif
 	}
 
 	return key;
@@ -406,6 +441,29 @@ static void WebOSSaveConfig()
 	SaveHotkeysToConfig();
 	WindowDesc::SaveToConfig();
 	SaveToHighScore();
+}
+
+/**
+ * LG WebOS: for the same reason, save the game in progress, to the file OpenTTD's
+ * "autosave on exit" also uses (autosave/exit.sav). The save isn't threaded, so it is
+ * complete before the TV can kill the app.
+ */
+static void WebOSSaveGame()
+{
+	if (_game_mode != GM_NORMAL) return;
+
+	/* Closing the app sends both focus-lost and quit, and pop-ups on the TV may take the focus
+	 * as well: save at most once a minute. */
+	using Clock = std::chrono::steady_clock;
+	static std::optional<Clock::time_point> last_save;
+	const Clock::time_point now = Clock::now();
+	if (last_save.has_value() && now - *last_save < std::chrono::minutes(1)) return;
+	last_save = now;
+
+	Debug(sl, 1, "LG WebOS: saving the game as the app is closed or sent to the background");
+	if (SaveOrLoad("exit.sav", SLO_SAVE, DFT_GAME_FILE, AUTOSAVE_DIR, false) != SL_OK) {
+		Debug(sl, 0, "LG WebOS: saving the game failed");
+	}
 }
 #endif
 
@@ -493,6 +551,7 @@ bool VideoDriver_SDL_Base::PollEvent()
 		case SDL_QUIT:
 #ifdef WEBOS
 			WebOSSaveConfig();
+			WebOSSaveGame();
 #endif
 			HandleExitGameRequest();
 			break;
@@ -560,6 +619,7 @@ bool VideoDriver_SDL_Base::PollEvent()
 			} else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
 				/* LG WebOS: the app is being closed or sent to the background. */
 				WebOSSaveConfig();
+				WebOSSaveGame();
 #endif
 			}
 			break;

@@ -31,6 +31,21 @@ jobs:
       with:
         node-version: 22
 
+    - name: Check package version
+      run: |
+        # appinfo.json's version is <OpenTTD major>.<OpenTTD minor>.<port build> (see os/webos/README.md).
+        OPENTTD_VERSION=$(sed -n 's/^ *VERSION \([0-9]*\.[0-9]*\)$/\1/p' CMakeLists.txt | head -n 1)
+        PACKAGE_VERSION=$(node -p 'require("./os/webos/public/appinfo.json").version')
+        if [ -z "$OPENTTD_VERSION" ]; then
+          echo "::error::Couldn't read the OpenTTD version from CMakeLists.txt."
+          exit 1
+        fi
+        if ! echo "$PACKAGE_VERSION" | grep -qE "^${OPENTTD_VERSION//./\\.}\.[0-9]+$"; then
+          echo "::error::os/webos/public/appinfo.json has version $PACKAGE_VERSION; it must be $OPENTTD_VERSION.<port build> to match OpenTTD $OPENTTD_VERSION."
+          exit 1
+        fi
+        echo "Package version $PACKAGE_VERSION matches OpenTTD $OPENTTD_VERSION."
+
     - name: Install dependencies
       run: |
         sudo apt-get update
@@ -42,26 +57,6 @@ jobs:
     - name: Install webOS CLI
       run: |
         npm install -g @webosose/ares-cli
-
-    - name: Get OpenGFX/OpenSFX/OpenMSX
-      run: |
-        mkdir -p "$GITHUB_WORKSPACE/os/webos/public/baseset"
-        cd "$GITHUB_WORKSPACE/os/webos/public/baseset"
-
-        curl -L https://cdn.openttd.org/opengfx-releases/7.1/opengfx-7.1-all.zip -o opengfx-all.zip
-        unzip opengfx-all.zip
-        tar xf opengfx-*.tar
-        rm -f opengfx-all.zip opengfx-*.tar
-
-        curl -L https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip -o opensfx-all.zip
-        unzip opensfx-all.zip
-        tar xf opensfx-*.tar
-        rm -f opensfx-all.zip opensfx-*.tar
-
-        curl -L https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip -o openmsx-all.zip
-        unzip openmsx-all.zip
-        tar xf openmsx-*.tar
-        rm -f openmsx-all.zip openmsx-*.tar
 
     - name: Install webOS toolchain
       run: |
