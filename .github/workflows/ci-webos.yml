@@ -56,7 +56,9 @@ jobs:
 
     - name: Install webOS CLI
       run: |
-        npm install -g @webosose/ares-cli
+        # LG's webOS TV CLI. The older @webosose/ares-cli dates every file in the package
+        # 1970-01-01, which the Homebrew Channel's checks reject because TVs can refuse it.
+        npm install -g @webos-tools/cli@3.2.6
 
     - name: Install webOS toolchain
       run: |
