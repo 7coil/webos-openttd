@@ -59,6 +59,10 @@ Download either...
 
 Put the file in the `public/` folder.
 
+`package.sh` calls `ares-package` from LG's webOS TV CLI (`npm install -g @webos-tools/cli`).
+Don't use the older `@webosose/ares-cli`: it dates every file in the package 1970-01-01,
+which the Homebrew Channel's checks reject because TVs can refuse to install such a package.
+
 ```sh
 ./package.sh
 # ares-package .
