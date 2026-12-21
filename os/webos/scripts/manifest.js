@@ -61,8 +61,8 @@ const main = async () => {
     title: appinfo.title,
     appDescription: appinfo.appDescription,
     iconUri:
-      "https://github.com/7coil/webos-openttd/raw/webos/os/webos/public/icon.png",
-    sourceUrl: "https://github.com/7coil/webos-openttd",
+      "https://raw.githubusercontent.com/LucaBarbaLata/webos-openttd/webos/os/webos/public/icon.png",
+    sourceUrl: "https://github.com/LucaBarbaLata/webos-openttd",
     ipkUrl: appfile,
     ipkHash: {
       sha256: await getSha256(appfile),
