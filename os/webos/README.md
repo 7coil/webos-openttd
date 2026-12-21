@@ -121,7 +121,9 @@ git push origin webos-16.0.0
 
 The `CI (LG WebOS)` workflow then builds the package and publishes a GitHub release with the `.ipk` and `manifest.json` attached.
 The release step fails if the tag doesn't match the version in `appinfo.json`.
-`https://github.com/LucaBarbaLata/webos-openttd/releases/latest/download/manifest.json` always points at the newest release.
+`https://github.com/7coil/webos-openttd/releases/latest/download/manifest.json` always points at the newest release;
+the Homebrew Channel listing reads it from there. `scripts/manifest.js` takes the repository for the manifest's
+`sourceUrl` and `iconUri` from `GITHUB_REPOSITORY`, so a fork's releases link to the fork.
 
 ## Debugging OpenTTD
 
