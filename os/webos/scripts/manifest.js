@@ -54,15 +54,18 @@ const main = async () => {
   const appfile = `${appinfo.id}_${appinfo.version}_arm.ipk`;
   const size = await getSize(appfile);
 
+  // Point at the repository the package is built in: GitHub Actions sets GITHUB_REPOSITORY,
+  // so the original repository and any fork each link to themselves.
+  const repository = process.env.GITHUB_REPOSITORY || "7coil/webos-openttd";
+
   const manifest = {
     id: appinfo.id,
     version: appinfo.version,
     type: appinfo.type,
     title: appinfo.title,
     appDescription: appinfo.appDescription,
-    iconUri:
-      "https://github.com/7coil/webos-openttd/raw/webos/os/webos/public/icon.png",
-    sourceUrl: "https://github.com/7coil/webos-openttd",
+    iconUri: `https://raw.githubusercontent.com/${repository}/webos/os/webos/public/icon.png`,
+    sourceUrl: `https://github.com/${repository}`,
     ipkUrl: appfile,
     ipkHash: {
       sha256: await getSha256(appfile),

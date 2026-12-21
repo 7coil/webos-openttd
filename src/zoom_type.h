@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file zoom_type.h Types related to zooming in and out. */
@@ -12,8 +12,12 @@
 
 #include "core/enum_type.hpp"
 
-/** All zoom levels we know. */
-enum class ZoomLevel : uint8_t {
+/**
+ * All zoom levels we know.
+ *
+ * The underlying type is signed so subtract-and-Clamp works without need for casting.
+ */
+enum class ZoomLevel : int8_t {
 	/* Our possible zoom-levels */
 	Begin = 0, ///< Begin for iteration.
 	Min = Begin, ///< Minimum zoom level.
@@ -42,6 +46,8 @@ enum class ZoomLevel : uint8_t {
 };
 DECLARE_INCREMENT_DECREMENT_OPERATORS(ZoomLevel)
 DECLARE_ENUM_AS_SEQUENTIAL(ZoomLevel)
+
+/** Bitset of \c ZoomLevel elements. */
 using ZoomLevels = EnumBitSet<ZoomLevel, uint8_t>;
 
 static const uint ZOOM_BASE_SHIFT = to_underlying(ZoomLevel::Normal);

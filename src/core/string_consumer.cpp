@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file string_consumer.cpp Implementation of string parsing. */
@@ -10,11 +10,7 @@
 #include "../stdafx.h"
 #include "string_consumer.hpp"
 
-#include "bitmath_func.hpp"
 #include "utf8.hpp"
-#include "string_builder.hpp"
-
-#include "../string_func.h"
 
 #if defined(STRGEN) || defined(SETTINGSGEN)
 #include "../error_func.h"
@@ -27,12 +23,16 @@
 /* static */ const std::string_view StringConsumer::WHITESPACE_NO_NEWLINE = "\t\v\f\r ";
 /* static */ const std::string_view StringConsumer::WHITESPACE_OR_NEWLINE = "\t\n\v\f\r ";
 
+/**
+ * Log an error in the processing (too small buffer, integer out of range, etc.).
+ * @param msg The message to log.
+ */
 /* static */ void StringConsumer::LogError(std::string &&msg)
 {
 #if defined(STRGEN) || defined(SETTINGSGEN)
 	FatalErrorI(std::move(msg));
 #else
-	DebugPrint("misc", 0, std::move(msg));
+	DebugPrint(Facility::Misc, Severity::Critical, std::move(msg));
 #endif
 }
 

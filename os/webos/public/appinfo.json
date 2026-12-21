@@ -1,11 +1,11 @@
 {
   "id": "com.leondrolio.x.openttd",
-  "version": "15.0.1",
+  "version": "16.0.1",
   "vendor": "leondrolio.com",
   "type": "native",
   "main": "openttd",
-  "title": "OpenTTD 15.0-beta3",
+  "title": "OpenTTD",
   "icon": "icon.png",
   "splashBackground": "splash.png",
-  "appDescription": "Technical Demo for OpenTTD"
+  "appDescription": "Unofficial webOS port of OpenTTD"
 }

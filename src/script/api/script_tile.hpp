@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file script_tile.hpp Everything to query and manipulate tiles. */
@@ -52,12 +52,12 @@ public:
 	 */
 	enum Corner {
 		/* Note: these values represent part of the in-game Corner enum */
-		CORNER_W       = ::CORNER_W,       ///< West corner
-		CORNER_S       = ::CORNER_S,       ///< South corner
-		CORNER_E       = ::CORNER_E,       ///< East corner
-		CORNER_N       = ::CORNER_N,       ///< North corner
+		CORNER_W = to_underlying(::Corner::W), ///< West corner.
+		CORNER_S = to_underlying(::Corner::S), ///< South corner.
+		CORNER_E = to_underlying(::Corner::E), ///< East corner.
+		CORNER_N = to_underlying(::Corner::N), ///< North corner.
 
-		CORNER_INVALID = ::CORNER_INVALID, ///< An invalid corner
+		CORNER_INVALID = to_underlying(::Corner::Invalid), ///< An invalid corner.
 	};
 
 	/**
@@ -100,10 +100,10 @@ public:
 	 */
 	enum TransportType {
 		/* Note: these values represent part of the in-game TransportType enum */
-		TRANSPORT_RAIL    =  ::TRANSPORT_RAIL,  ///< Tile with rail.
-		TRANSPORT_ROAD    =  ::TRANSPORT_ROAD,  ///< Tile with road.
-		TRANSPORT_WATER   =  ::TRANSPORT_WATER, ///< Tile with navigable waterways.
-		TRANSPORT_AIR     =  ::TRANSPORT_AIR,   ///< Tile with airport.
+		TRANSPORT_RAIL = to_underlying(::TransportType::Rail), ///< Tile with rail.
+		TRANSPORT_ROAD = to_underlying(::TransportType::Road), ///< Tile with road.
+		TRANSPORT_WATER = to_underlying(::TransportType::Water), ///< Tile with navigable waterways.
+		TRANSPORT_AIR = to_underlying(::TransportType::Air), ///< Tile with airport.
 
 		/* Custom added value, only valid for this API */
 		TRANSPORT_INVALID = -1, ///< Tile without any transport type.
@@ -157,8 +157,8 @@ public:
 	 * @param width The width of the rectangle.
 	 * @param height The height of the rectangle.
 	 * @pre ScriptMap::IsValidTile(tile).
-	 * @pre width >= 0.
-	 * @pre height >= 0.
+	 * @pre width > 0.
+	 * @pre height > 0.
 	 * @return True if it is buildable, false if not.
 	 */
 	static bool IsBuildableRectangle(TileIndex tile, SQInteger width, SQInteger height);
@@ -274,6 +274,14 @@ public:
 	 * @return True if and only if the tile is desert tile.
 	 */
 	static bool IsDesertTile(TileIndex tile);
+
+	/**
+	 * Check if the tile is town house/building
+	 * @param tile The tile to check on.
+	 * @pre ScriptMap::IsValidTile(tile).
+	 * @return True if and only if the tile is house tile.
+	 */
+	static bool IsHouseTile(TileIndex tile);
 
 	/**
 	 * Get the type of terrain regardless of buildings or infrastructure.

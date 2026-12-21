@@ -2,19 +2,14 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/**
- * @file string_func.h Functions related to low-level strings.
- */
+/** @file string_func.h Functions related to low-level strings. */
 
 #ifndef STRING_FUNC_H
 #define STRING_FUNC_H
 
-#include <iosfwd>
-
-#include "core/bitmath_func.hpp"
 #include "string_type.h"
 
 void strecpy(std::span<char> dst, std::string_view src);
@@ -143,13 +138,21 @@ inline bool IsPrintable(char32_t c)
  */
 inline bool IsWhitespace(char32_t c)
 {
-	return c == 0x0020 /* SPACE */ || c == 0x3000; /* IDEOGRAPHIC SPACE */
+	return c == 0x0020 /* SPACE */ || (c >= 0x2000 && c <= 0x200C) || c == 0x3000; /* IDEOGRAPHIC SPACE */
 }
 
-/* Needed for NetBSD version (so feature) testing */
-#if defined(__NetBSD__) || defined(__FreeBSD__)
-#include <sys/param.h>
-#endif
+/**
+ * Check wheather a character is non-breaking whitespace.
+ * @param c character to check.
+ * @return \c true if a character is a non-breaking whitespace character.
+ */
+inline bool IsNonbreakingWhitespace(char32_t c)
+{
+	return c == 0x00A0 /* NBSP */
+		|| c == 0x202F /* NARROW NO-BREAK SPACE */
+		|| c == 0x200D /* ZERO WIDTH JOINER */
+		|| c == 0x2060; /* WORD JOINER */
+}
 
 std::optional<std::string_view> GetEnv(const char *variable);
 

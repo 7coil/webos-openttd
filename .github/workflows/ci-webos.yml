@@ -1,10 +1,22 @@
 name: CI (LG WebOS)
 
 on:
+  pull_request:
+    branches:
+    - webos
+  push:
+    branches:
+    - webos
+    tags:
+    - 'webos-*'
   workflow_dispatch:
 
 env:
   CTEST_OUTPUT_ON_FAILURE: 1
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   webos:
@@ -19,6 +31,21 @@ jobs:
       with:
         node-version: 22
 
+    - name: Check package version
+      run: |
+        # appinfo.json's version is <OpenTTD major>.<OpenTTD minor>.<port build> (see os/webos/README.md).
+        OPENTTD_VERSION=$(sed -n 's/^ *VERSION \([0-9]*\.[0-9]*\)$/\1/p' CMakeLists.txt | head -n 1)
+        PACKAGE_VERSION=$(node -p 'require("./os/webos/public/appinfo.json").version')
+        if [ -z "$OPENTTD_VERSION" ]; then
+          echo "::error::Couldn't read the OpenTTD version from CMakeLists.txt."
+          exit 1
+        fi
+        if ! echo "$PACKAGE_VERSION" | grep -qE "^${OPENTTD_VERSION//./\\.}\.[0-9]+$"; then
+          echo "::error::os/webos/public/appinfo.json has version $PACKAGE_VERSION; it must be $OPENTTD_VERSION.<port build> to match OpenTTD $OPENTTD_VERSION."
+          exit 1
+        fi
+        echo "Package version $PACKAGE_VERSION matches OpenTTD $OPENTTD_VERSION."
+
     - name: Install dependencies
       run: |
         sudo apt-get update
@@ -29,31 +56,13 @@ jobs:
 
     - name: Install webOS CLI
       run: |
-        npm install -g @webosose/ares-cli
-
-    - name: Get OpenGFX/OpenSFX/OpenMSX
-      run: |
-        mkdir -p "$GITHUB_WORKSPACE/os/webos/public/baseset"
-        cd "$GITHUB_WORKSPACE/os/webos/public/baseset"
-
-        curl -L https://cdn.openttd.org/opengfx-releases/7.1/opengfx-7.1-all.zip -o opengfx-all.zip
-        unzip opengfx-all.zip
-        tar xf opengfx-*.tar
-        rm -f opengfx-all.zip opengfx-*.tar
-
-        curl -L https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip -o opensfx-all.zip
-        unzip opensfx-all.zip
-        tar xf opensfx-*.tar
-        rm -f opensfx-all.zip opensfx-*.tar
-
-        curl -L https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip -o openmsx-all.zip
-        unzip openmsx-all.zip
-        tar xf openmsx-*.tar
-        rm -f openmsx-all.zip openmsx-*.tar
+        # LG's webOS TV CLI. The older @webosose/ares-cli dates every file in the package
+        # 1970-01-01, which the Homebrew Channel's checks reject because TVs can refuse it.
+        npm install -g @webos-tools/cli@3.2.6
 
     - name: Install webOS toolchain
       run: |
-        curl -L https://github.com/openlgtv/buildroot-nc4/releases/latest/download/arm-webos-linux-gnueabi_sdk-buildroot.tar.gz -o webos.tar.gz
+        curl -fL https://github.com/openlgtv/buildroot-nc4/releases/download/2026.08-webos/arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz -o webos.tar.gz
         tar -xzf webos.tar.gz -C os/webos
         rm -f webos.tar.gz
         cd os/webos/arm-webos-linux-gnueabi_sdk-buildroot
@@ -73,7 +82,7 @@ jobs:
 
     - name: Install FluidSynth
       run: |
-        git clone https://github.com/FluidSynth/fluidsynth
+        git clone --depth 1 --branch v2.6.1 --recurse-submodules --shallow-submodules https://github.com/FluidSynth/fluidsynth
         cd fluidsynth
         mkdir build
         cd build
@@ -108,7 +117,7 @@ jobs:
       run: |
         cd os/webos
         chmod +x package.sh
-        TOOLCHAIN_DIRECTORY=$GITHUB_WORKSPACE/os/webos/arm-webos-linux-gnueabi_sdk-buildroot ./package.sh
+        TOOLCHAIN_DIR=$GITHUB_WORKSPACE/os/webos/arm-webos-linux-gnueabi_sdk-buildroot ./package.sh
         node scripts/manifest.js
         ls
 
@@ -119,3 +128,38 @@ jobs:
         path: |
           os/webos/*.ipk
           os/webos/manifest.json
+
+  release:
+    name: Release
+    needs: webos
+    if: startsWith(github.ref, 'refs/tags/webos-')
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download .ipk
+      uses: actions/download-artifact@v4
+      with:
+        name: openttd
+
+    - name: Publish release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # The tag (webos-<version>) must match the version in os/webos/public/appinfo.json.
+        VERSION="${GITHUB_REF_NAME#webos-}"
+        IPK=$(ls *_"${VERSION}"_arm.ipk 2>/dev/null || true)
+        if [ -z "$IPK" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME doesn't match the package version ($(ls *.ipk)). Bump appinfo.json or fix the tag."
+          exit 1
+        fi
+
+        # manifest.json refers to the .ipk by file name, so both are attached to the same release.
+        if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          gh release upload "$GITHUB_REF_NAME" "$IPK" manifest.json --repo "$GITHUB_REPOSITORY" --clobber
+        else
+          gh release create "$GITHUB_REF_NAME" "$IPK" manifest.json --repo "$GITHUB_REPOSITORY" \
+            --title "OpenTTD $VERSION for LG webOS" --generate-notes
+        fi

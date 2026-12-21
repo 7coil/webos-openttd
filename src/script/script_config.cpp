@@ -2,18 +2,15 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file script_config.cpp Implementation of ScriptConfig. */
 
 #include "../stdafx.h"
 #include "../settings_type.h"
-#include "../core/random_func.hpp"
 #include "script_info.hpp"
-#include "api/script_object.hpp"
 #include "../textfile_gui.h"
-#include "../string_func.h"
 #include <charconv>
 
 #include "table/strings.h"
@@ -28,7 +25,7 @@ void ScriptConfig::Change(std::optional<std::string_view> name, int version, boo
 	} else {
 		this->info = nullptr;
 	}
-	this->version = (info == nullptr) ? -1 : info->GetVersion();
+	this->version = (this->info == nullptr) ? -1 : this->info->GetVersion();
 	this->config_list.reset();
 	this->to_load_data.reset();
 
@@ -45,12 +42,6 @@ ScriptConfig::ScriptConfig(const ScriptConfig &config)
 	for (const auto &item : config.settings) {
 		this->settings[item.first] = item.second;
 	}
-}
-
-ScriptConfig::~ScriptConfig()
-{
-	this->ResetSettings();
-	this->to_load_data.reset();
 }
 
 ScriptInfo *ScriptConfig::GetInfo() const
@@ -85,7 +76,7 @@ int ScriptConfig::GetSetting(const std::string &name) const
 {
 	const auto it = this->settings.find(name);
 	if (it == this->settings.end()) return this->info->GetSettingDefaultValue(name);
-	return (*it).second;
+	return it->second;
 }
 
 void ScriptConfig::SetSetting(std::string_view name, int value)
@@ -180,7 +171,7 @@ std::optional<std::string> ScriptConfig::GetTextfile(TextfileType type, CompanyI
 {
 	if (slot == CompanyID::Invalid() || this->GetInfo() == nullptr) return std::nullopt;
 
-	return ::GetTextfile(type, (slot == OWNER_DEITY) ? GAME_DIR : AI_DIR, this->GetInfo()->GetMainScript());
+	return ::GetTextfile(type, (slot == OWNER_DEITY) ? Subdirectory::Gs : Subdirectory::Ai, this->GetInfo()->GetMainScript());
 }
 
 void ScriptConfig::SetToLoadData(ScriptInstance::ScriptData *data)
@@ -222,6 +213,6 @@ std::string ScriptConfigItem::GetString(int value) const
  */
 TextColour ScriptConfigItem::GetColour() const
 {
-	return this->description.empty() ? TC_ORANGE : TC_LIGHT_BLUE;
+	return this->description.empty() ? TextColour::Orange : TextColour::LightBlue;
 }
 

@@ -28,12 +28,14 @@ add_files(
     road_land.h
     roadtypes.h
     roadveh_movement.h
+    signal_data.h
     sprites.h
     station_land.h
     strgen_tables.h
     string_colours.h
     town_land.h
     townname.h
+    track_data.h
     track_land.h
     train_sprites.h
     tree_land.h
@@ -44,4 +46,9 @@ add_files(
 add_files(
     opengl_shader.h
     CONDITION OPENGL_FOUND
+)
+
+add_files(
+    hlsl_shader.h
+    CONDITION D3D11_FOUND
 )

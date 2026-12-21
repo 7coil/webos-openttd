@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file script_cargomonitor.hpp Everything to monitor cargo pickup and deliveries by companies. */
@@ -10,10 +10,9 @@
 #ifndef SCRIPT_CARGO_MONITOR_HPP
 #define SCRIPT_CARGO_MONITOR_HPP
 
-#include "script_list.hpp"
 #include "script_object.hpp"
 #include "script_company.hpp"
-#include "../../cargomonitor.h"
+#include "../../industry_type.h"
 
 /**
  * Class that handles all cargo movement monitoring related functions.

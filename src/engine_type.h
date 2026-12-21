@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file engine_type.h Types related to engines. */
@@ -20,36 +20,62 @@
 #include "timer/timer_game_calendar.h"
 #include "sound_type.h"
 #include "strings_type.h"
-#include "newgrf_badge_type.h"
 
 /** Unique identification number of an engine. */
 using EngineID = PoolID<uint16_t, struct EngineIDTag, 64000, 0xFFFF>;
 
-struct Engine;
+class Engine;
 
 /** Available types of rail vehicles. */
-enum RailVehicleTypes : uint8_t {
-	RAILVEH_SINGLEHEAD,  ///< indicates a "standalone" locomotive
-	RAILVEH_MULTIHEAD,   ///< indicates a combination of two locomotives
-	RAILVEH_WAGON,       ///< simple wagon, not motorized
+enum class RailVehicleType : uint8_t {
+	Singlehead, ///< indicates a "standalone" locomotive
+	Multihead, ///< indicates a combination of two locomotives
+	Wagon, ///< simple wagon, not motorized
 };
 
 /** Type of rail engine. */
-enum EngineClass : uint8_t {
-	EC_STEAM,    ///< Steam rail engine.
-	EC_DIESEL,   ///< Diesel rail engine.
-	EC_ELECTRIC, ///< Electric rail engine.
-	EC_MONORAIL, ///< Mono rail engine.
-	EC_MAGLEV,   ///< Maglev engine.
+enum class EngineClass : uint8_t {
+	Steam, ///< Steam rail engine.
+	Diesel, ///< Diesel rail engine.
+	Electric, ///< Electric rail engine.
+	Monorail, ///< Mono rail engine.
+	Maglev, ///< Maglev engine.
+};
+
+/** Acceleration model of a vehicle. */
+enum class VehicleAccelerationModel : uint8_t {
+	Normal,   ///< Default acceleration model.
+	Monorail, ///< Monorail acceleration model.
+	Maglev,   ///< Maglev acceleration model.
+};
+
+/** Meaning of the various bits of the visual effect. */
+enum VisualEffect : uint8_t {
+	VE_OFFSET_START        = 0, ///< First bit that contains the offset (0 = front, 8 = centre, 15 = rear)
+	VE_OFFSET_COUNT        = 4, ///< Number of bits used for the offset
+	VE_OFFSET_CENTRE       = 8, ///< Value of offset corresponding to a position above the centre of the vehicle
+
+	VE_TYPE_START          = 4, ///< First bit used for the type of effect
+	VE_TYPE_COUNT          = 2, ///< Number of bits used for the effect type
+	VE_TYPE_DEFAULT        = 0, ///< Use default from engine class
+	VE_TYPE_STEAM          = 1, ///< Steam plumes
+	VE_TYPE_DIESEL         = 2, ///< Diesel fumes
+	VE_TYPE_ELECTRIC       = 3, ///< Electric sparks
+
+	VE_DISABLE_EFFECT      = 6, ///< Flag to disable visual effect
+	VE_ADVANCED_EFFECT     = VE_DISABLE_EFFECT, ///< Flag for advanced effects
+	VE_DISABLE_WAGON_POWER = 7, ///< Flag to disable wagon power
+
+	VE_DEFAULT = 0xFF,          ///< Default value to indicate that visual effect should be based on engine class
 };
 
 /** Information about a rail vehicle. */
 struct RailVehicleInfo {
 	uint8_t image_index = 0;
-	RailVehicleTypes railveh_type{};
+	RailVehicleType railveh_type = RailVehicleType::Wagon; ///< Type of rail vehicle.
 	uint8_t cost_factor = 0; ///< Purchase cost factor;      For multiheaded engines the sum of both engine prices.
-	RailType railtype{}; ///< Railtype, mangled if elrail is disabled.
-	RailType intended_railtype{}; ///< Intended railtype, regardless of elrail being enabled or disabled.
+	RailTypes railtypes{RAILTYPE_RAIL}; ///< Railtypes, mangled if elrail is disabled.
+	RailTypes intended_railtypes{RAILTYPE_RAIL}; ///< Intended railtypes, regardless of elrail being enabled or disabled.
 	uint8_t ai_passenger_only = 0; ///< Bit value to tell AI that this engine is for passenger use only
 	uint16_t max_speed = 0; ///< Maximum speed (1 unit = 1/1.6 mph = 1 km-ish/h)
 	uint16_t power = 0; ///< Power of engine (hp);      For multiheaded engines the sum of both engine powers.
@@ -60,7 +86,7 @@ struct RailVehicleInfo {
 	uint8_t capacity = 0; ///< Cargo capacity of vehicle; For multiheaded engines the capacity of each single engine.
 	uint16_t pow_wag_power = 0; ///< Extra power applied to consist if wagon should be powered
 	uint8_t pow_wag_weight = 0; ///< Extra weight applied to consist if wagon should be powered
-	uint8_t visual_effect = 0; ///< Bitstuffed NewGRF visual effect data
+	uint8_t visual_effect = VE_DEFAULT; ///< Bitstuffed NewGRF visual effect data
 	uint8_t shorten_factor = 0; ///< length on main map for this type is 8 - shorten_factor
 	uint8_t tractive_effort = 0; ///< Tractive effort coefficient
 	uint8_t air_drag = 0; ///< Coefficient of air drag
@@ -73,16 +99,21 @@ struct ShipVehicleInfo {
 	uint8_t image_index = 0;
 	uint8_t cost_factor = 0;
 	uint8_t running_cost = 0;
-	uint8_t acceleration = 0; ///< Acceleration (1 unit = 1/3.2 mph per tick = 0.5 km-ish/h per tick)
+	uint8_t acceleration = 1; ///< Acceleration (1 unit = 1/3.2 mph per tick = 0.5 km-ish/h per tick)
 	uint16_t max_speed = 0; ///< Maximum speed (1 unit = 1/3.2 mph = 0.5 km-ish/h)
 	uint16_t capacity = 0;
 	SoundID sfx{};
 	bool old_refittable = 0; ///< Is ship refittable; only used during initialisation. Later use EngineInfo::refit_mask.
-	uint8_t visual_effect = 0; ///< Bitstuffed NewGRF visual effect data
+	uint8_t visual_effect = VE_DEFAULT; ///< Bitstuffed NewGRF visual effect data
 	uint8_t ocean_speed_frac = 0; ///< Fraction of maximum speed for ocean tiles.
 	uint8_t canal_speed_frac = 0; ///< Fraction of maximum speed for canal/river tiles.
 
-	/** Apply ocean/canal speed fraction to a velocity */
+	/**
+	 * Apply ocean/canal speed fraction to a velocity.
+	 * @param raw_speed The original speed.
+	 * @param is_ocean Whether to apply the ocean or canal/river speed fraction.
+	 * @return The actual maximum speed of the ship.
+	 */
 	uint ApplyWaterClassSpeedFrac(uint raw_speed, bool is_ocean) const
 	{
 		/* speed_frac == 0 means no reduction while 0xFF means reduction to 1/256. */
@@ -126,9 +157,9 @@ struct RoadVehicleInfo {
 	uint8_t capacity = 0;
 	uint8_t weight = 0; ///< Weight in 1/4t units
 	uint8_t power = 0; ///< Power in 10hp units
-	uint8_t tractive_effort = 0; ///< Coefficient of tractive effort
+	uint8_t tractive_effort = 0x4C; ///< Coefficient of tractive effort
 	uint8_t air_drag = 0; ///< Coefficient of air drag
-	uint8_t visual_effect = 0; ///< Bitstuffed NewGRF visual effect data
+	uint8_t visual_effect = VE_DEFAULT; ///< Bitstuffed NewGRF visual effect data
 	uint8_t shorten_factor = 0; ///< length on main map for this type is 8 - shorten_factor
 	RoadType roadtype{}; ///< Road type
 };
@@ -142,7 +173,11 @@ enum class ExtraEngineFlag : uint8_t {
 	NoPreview       = 1, ///< No exclusive preview will be offered.
 	JoinPreview     = 2, ///< Engine will join exclusive preview with variant parent.
 	SyncReliability = 3, ///< Engine reliability will be synced with variant parent.
+	HasCab          = 4, ///< Train wagon has a cab and can lead a train when backing up, without any speed reduction.
+	IsDoubleEnded   = 5, ///< Ship is double-ended, it can reverse direction without having to turn around.
 };
+
+/** Bitset of \c ExtraEngineFlag elements. */
 using ExtraEngineFlags = EnumBitSet<ExtraEngineFlag, uint8_t>;
 
 /**
@@ -162,6 +197,8 @@ enum class EngineMiscFlag : uint8_t {
 	NoBreakdownSmoke         = 6, ///< Do not show black smoke during a breakdown.
 	SpriteStack              = 7, ///< Draw vehicle by stacking multiple sprites.
 };
+
+/** Bitset of \c EngineMiscFlag elements. */
 using EngineMiscFlags = EnumBitSet<EngineMiscFlag, uint8_t>;
 
 /**
@@ -195,6 +232,8 @@ enum class EngineFlag : uint8_t {
 	Available        = 0, ///< This vehicle is available to everyone.
 	ExclusivePreview = 1, ///< This vehicle is in the exclusive preview stage, either being used or being offered to a company.
 };
+
+/** Bitset of \c EngineFlag elements. */
 using EngineFlags = EnumBitSet<EngineFlag, uint8_t>;
 
 /**
@@ -208,7 +247,13 @@ enum class EngineNameContext : uint8_t {
 	AutoreplaceVehicleInUse = 0x22, ///< Name is show in the autoreplace window 'Vehicles in use' panel.
 };
 
-/** Combine an engine ID and a name context to an engine name dparam. */
+/**
+ * Combine an engine ID and a name context to an engine name StringParameter.
+ * @param engine_id The engine's ID.
+ * @param context The context for the name.
+ * @param extra_data Arbitrary extra data.
+ * @return The packed StringParameter.
+ */
 inline uint64_t PackEngineNameDParam(EngineID engine_id, EngineNameContext context, uint32_t extra_data = 0)
 {
 	return engine_id.base() | (static_cast<uint64_t>(context) << 32) | (static_cast<uint64_t>(extra_data) << 40);

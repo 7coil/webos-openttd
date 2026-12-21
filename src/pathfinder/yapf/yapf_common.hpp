@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file yapf_common.hpp Commonly used classes and utilities for YAPF. */
@@ -10,7 +10,6 @@
 #ifndef YAPF_COMMON_HPP
 #define YAPF_COMMON_HPP
 
-#include "../../core/bitmath_func.hpp"
 #include "../../tile_type.h"
 #include "../../track_type.h"
 
@@ -23,32 +22,25 @@ public:
 	typedef typename Node::Key Key; ///< key to hash tables
 
 protected:
-	TileIndex origin_tile; ///< origin tile
-	TrackdirBits origin_trackdirs; ///< origin trackdir mask
-
-	/** to access inherited path finder */
+	/** @copydoc CYapfBaseT::Yapf */
 	inline Tpf &Yapf()
 	{
 		return *static_cast<Tpf *>(this);
 	}
 
 public:
-	/** Set origin tile / trackdir mask */
+	/**
+	 * Set origin tile / trackdir mask.
+	 * @param tile The start tile.
+	 * @param trackdirs The start track directions.
+	 */
 	void SetOrigin(TileIndex tile, TrackdirBits trackdirs)
 	{
-		this->origin_tile = tile;
-		this->origin_trackdirs = trackdirs;
-	}
-
-	/** Called when YAPF needs to place origin nodes into open list */
-	void PfSetStartupNodes()
-	{
-		bool is_choice = (KillFirstBit(this->origin_trackdirs) != TRACKDIR_BIT_NONE);
-		for (TrackdirBits tdb = this->origin_trackdirs; tdb != TRACKDIR_BIT_NONE; tdb = KillFirstBit(tdb)) {
-			Trackdir td = (Trackdir)FindFirstBit(tdb);
-			Node &n1 = Yapf().CreateNewNode();
-			n1.Set(nullptr, this->origin_tile, td, is_choice);
-			Yapf().AddStartupNode(n1);
+		bool is_choice = trackdirs.Count() > 1;
+		for (Trackdir td : trackdirs) {
+			Node &node = Yapf().CreateNewNode();
+			node.Set(nullptr, tile, td, is_choice);
+			Yapf().AddStartupNode(node);
 		}
 	}
 };
@@ -62,42 +54,34 @@ public:
 	typedef typename Node::Key Key; ///< key to hash tables
 
 protected:
-	TileIndex origin_tile; ///< first origin tile
-	Trackdir origin_td; ///< first origin trackdir
-	TileIndex reverse_tile; ///< second (reverse) origin tile
-	Trackdir reverse_td; ///< second (reverse) origin trackdir
-	int reverse_penalty; ///< penalty to be added for using the reverse origin
-
-	/** to access inherited path finder */
+	/** @copydoc CYapfBaseT::Yapf */
 	inline Tpf &Yapf()
 	{
 		return *static_cast<Tpf *>(this);
 	}
 
 public:
-	/** set origin (tiles, trackdirs, etc.) */
-	void SetOrigin(TileIndex tile, Trackdir td, TileIndex tiler = INVALID_TILE, Trackdir tdr = INVALID_TRACKDIR, int reverse_penalty = 0)
+	/**
+	 * Set origin (tiles, trackdirs, etc.).
+	 * @param forward_tile The start tile when going forward.
+	 * @param forward_td The track direction when going forward.
+	 * @param reverse_tile The start tile when going backward.
+	 * @param reverse_td The track direction when going backward.
+	 * @param reverse_penalty The penalty for reversing.
+	 */
+	void SetOrigin(TileIndex forward_tile, Trackdir forward_td, TileIndex reverse_tile = INVALID_TILE,
+			Trackdir reverse_td = Trackdir::Invalid, int reverse_penalty = 0)
 	{
-		this->origin_tile = tile;
-		this->origin_td = td;
-		this->reverse_tile = tiler;
-		this->reverse_td = tdr;
-		this->reverse_penalty = reverse_penalty;
-	}
-
-	/** Called when YAPF needs to place origin nodes into open list */
-	void PfSetStartupNodes()
-	{
-		if (this->origin_tile != INVALID_TILE && this->origin_td != INVALID_TRACKDIR) {
-			Node &n1 = Yapf().CreateNewNode();
-			n1.Set(nullptr, this->origin_tile, this->origin_td, false);
-			Yapf().AddStartupNode(n1);
+		if (forward_tile != INVALID_TILE && forward_td != Trackdir::Invalid) {
+			Node &node = Yapf().CreateNewNode();
+			node.Set(nullptr, forward_tile, forward_td, false);
+			Yapf().AddStartupNode(node);
 		}
-		if (this->reverse_tile != INVALID_TILE && this->reverse_td != INVALID_TRACKDIR) {
-			Node &n2 = Yapf().CreateNewNode();
-			n2.Set(nullptr, this->reverse_tile, this->reverse_td, false);
-			n2.cost = this->reverse_penalty;
-			Yapf().AddStartupNode(n2);
+		if (reverse_tile != INVALID_TILE && reverse_td != Trackdir::Invalid) {
+			Node &node = Yapf().CreateNewNode();
+			node.Set(nullptr, reverse_tile, reverse_td, false);
+			node.cost = reverse_penalty;
+			Yapf().AddStartupNode(node);
 		}
 	}
 };

@@ -2,19 +2,15 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/**
- * @file http.h Basic functions to send and receive HTTP packets.
- */
+/** @file http.h Basic functions to send and receive HTTP packets. */
 
 #ifndef NETWORK_CORE_HTTP_H
 #define NETWORK_CORE_HTTP_H
 
-#include "tcp.h"
-
-constexpr int HTTP_429_TOO_MANY_REQUESTS = 429;
+constexpr int HTTP_429_TOO_MANY_REQUESTS = 429; ///< HTTP error code for when the client is doing too many requests.
 
 /** Callback for when the HTTP handler has something to tell us. */
 struct HTTPCallback {
@@ -41,7 +37,7 @@ struct HTTPCallback {
 	 */
 	virtual bool IsCancelled() const = 0;
 
-	/** Silentium */
+	/** Ensure the destructor of the sub classes are called as well. */
 	virtual ~HTTPCallback() = default;
 };
 

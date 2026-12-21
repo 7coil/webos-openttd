@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file unix.cpp Implementation of Unix specific file handling. */
@@ -14,7 +14,6 @@
 #include "../../fios.h"
 #include "../../thread.h"
 
-
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/stat.h>
@@ -25,6 +24,10 @@
 #ifdef WITH_SDL2
 #include <SDL.h>
 #endif
+
+#ifdef WITH_ICONV
+#include <iconv.h>
+#endif /* WITH_ICONV */
 
 #ifdef __EMSCRIPTEN__
 #	include <emscripten.h>
@@ -85,10 +88,6 @@ bool FiosIsHiddenFile(const std::filesystem::path &path)
 
 #ifdef WITH_ICONV
 
-#include <iconv.h>
-#include "../../debug.h"
-#include "../../string_func.h"
-
 std::optional<std::string> GetCurrentLocale(const char *param);
 
 #define INTERNALCODE "UTF-8"
@@ -136,7 +135,7 @@ static std::string convert_tofrom_fs(iconv_t convd, std::string_view name)
 	char *outbuf = buf.data();
 	iconv(convd, nullptr, nullptr, nullptr, nullptr);
 	if (iconv(convd, &inbuf, &inlen, &outbuf, &outlen) == SIZE_MAX) {
-		Debug(misc, 0, "[iconv] error converting '{}'. Errno {}", name, errno);
+		Debug(Facility::Misc, Severity::Critical, "[iconv] error converting '{}'. Errno {}", name, errno);
 		return std::string{name};
 	}
 
@@ -151,7 +150,7 @@ static std::optional<iconv_t> OpenIconv(std::string from, std::string to)
 {
 	iconv_t convd = iconv_open(from.c_str(), to.c_str());
 	if (convd == reinterpret_cast<iconv_t>(-1)) {
-		Debug(misc, 0, "[iconv] conversion from codeset '{}' to '{}' unsupported", from, to);
+		Debug(Facility::Misc, Severity::Critical, "[iconv] conversion from codeset '{}' to '{}' unsupported", from, to);
 		return std::nullopt;
 	}
 	return convd;
@@ -238,7 +237,7 @@ void OSOpenBrowser(const std::string &url)
 	args[1] = url.c_str();
 	args[2] = nullptr;
 	execvp(args[0], const_cast<char * const *>(args));
-	Debug(misc, 0, "Failed to open url: {}", url);
+	Debug(Facility::Misc, Severity::Critical, "Failed to open url: {}", url);
 	exit(0);
 }
 #endif /* __APPLE__ */

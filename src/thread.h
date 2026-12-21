@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file thread.h Base of all threads. */
@@ -79,7 +79,7 @@ inline bool StartNewThread(std::thread *thr, std::string_view name, TFn&& _Fx, T
 		return true;
 	} catch (const std::system_error &e) {
 		/* Something went wrong, the system we are running on might not support threads. */
-		Debug(misc, 1, "Can't create thread '{}': {}", name, e.what());
+		Debug(Facility::Misc, Severity::Error, "Can't create thread '{}': {}", name, e.what());
 	}
 
 	return false;

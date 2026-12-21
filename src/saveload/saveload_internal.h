@@ -2,15 +2,14 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/** @file saveload_internal.h Declaration of functions used in more save/load files */
+/** @file saveload_internal.h Declaration of functions used in more save/load files. */
 
 #ifndef SAVELOAD_INTERNAL_H
 #define SAVELOAD_INTERNAL_H
 
-#include "../company_manager_face.h"
 #include "../order_base.h"
 #include "../engine_type.h"
 #include "saveload.h"
@@ -44,7 +43,7 @@ void ConvertOldMultiheadToNew();
 void ConnectMultiheadedTrains();
 
 void ResetTempEngineData();
-Engine *GetTempDataEngine(EngineID index);
+Engine *GetTempDataEngine(EngineID index, VehicleType type = VehicleType::Invalid, uint16_t local_id = 0);
 void CopyTempEngineData();
 
 extern int32_t _saved_scrollpos_x;

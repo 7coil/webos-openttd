@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file newgrf_act0_cargo.cpp NewGRF Action 0x00 handler for cargo. */
@@ -13,8 +13,32 @@
 #include "newgrf_bytereader.h"
 #include "newgrf_internal.h"
 #include "newgrf_stringmapping.h"
+#include "../cargotype.h"
 
 #include "../safeguards.h"
+
+/**
+ * Install cargo label in a fallback cargo list, if a NewGRF-defined cargo list is not present.
+ * This allows this NewGRF to use its self-defined cargo types without needing an explicit translation table.
+ * @param id ID of the cargo.
+ * @param last ID of the last cargo being set up.
+ * @param label Label to install.
+ */
+static void MaybeInstallFallbackCargoLabel(uint id, uint last, CargoLabel label)
+{
+	if (_cur_gps.grffile->cargo_list.empty()) {
+		/* Cargo translation table isn't configured yet, assume it won't be and configure the cargo list as a fallback list. */
+		auto default_cargo_list = GetCargoTranslationTable(*_cur_gps.grffile);
+		_cur_gps.grffile->cargo_list.assign(default_cargo_list.begin(), default_cargo_list.end());
+		_cur_gps.grffile->cargo_list_is_fallback = true;
+	}
+
+	if (_cur_gps.grffile->cargo_list_is_fallback) {
+		/* Automatically fill fallback cargo list with the defined label, resizing as needed. */
+		if (_cur_gps.grffile->cargo_list.size() < last) _cur_gps.grffile->cargo_list.resize(last, CT_INVALID);
+		_cur_gps.grffile->cargo_list[id] = label;
+	}
+}
 
 /**
  * Define properties for cargoes
@@ -26,11 +50,11 @@
  */
 static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteReader &buf)
 {
-	ChangeInfoResult ret = CIR_SUCCESS;
+	ChangeInfoResult ret = ChangeInfoResult::Success;
 
 	if (last > NUM_CARGO) {
-		GrfMsg(2, "CargoChangeInfo: Cargo type {} out of range (max {})", last, NUM_CARGO - 1);
-		return CIR_INVALID_ID;
+		GrfMsg(Severity::Warning, "CargoChangeInfo: Cargo type {} out of range (max {})", last, NUM_CARGO - 1);
+		return ChangeInfoResult::InvalidId;
 	}
 
 	for (uint id = first; id < last; ++id) {
@@ -41,9 +65,9 @@ static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteRe
 				cs->bitnum = buf.ReadByte();
 				if (cs->IsValid()) {
 					cs->grffile = _cur_gps.grffile;
-					SetBit(_cargo_mask, id);
+					_cargo_mask.Set(cs->Index());
 				} else {
-					ClrBit(_cargo_mask, id);
+					_cargo_mask.Reset(cs->Index());
 				}
 				BuildCargoLabelMap();
 				break;
@@ -113,23 +137,24 @@ static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteRe
 				break;
 
 			case 0x17: // Cargo label
-				cs->label = CargoLabel{std::byteswap(buf.ReadDWord())};
+				cs->label = buf.ReadLabel<CargoLabel>();
 				BuildCargoLabelMap();
+				MaybeInstallFallbackCargoLabel(id, last, cs->label);
 				break;
 
 			case 0x18: { // Town growth substitute type
 				uint8_t substitute_type = buf.ReadByte();
 
 				switch (substitute_type) {
-					case 0x00: cs->town_acceptance_effect = TAE_PASSENGERS; break;
-					case 0x02: cs->town_acceptance_effect = TAE_MAIL; break;
-					case 0x05: cs->town_acceptance_effect = TAE_GOODS; break;
-					case 0x09: cs->town_acceptance_effect = TAE_WATER; break;
-					case 0x0B: cs->town_acceptance_effect = TAE_FOOD; break;
+					case 0x00: cs->town_acceptance_effect = TownAcceptanceEffect::Passengers; break;
+					case 0x02: cs->town_acceptance_effect = TownAcceptanceEffect::Mail; break;
+					case 0x05: cs->town_acceptance_effect = TownAcceptanceEffect::Goods; break;
+					case 0x09: cs->town_acceptance_effect = TownAcceptanceEffect::Water; break;
+					case 0x0B: cs->town_acceptance_effect = TownAcceptanceEffect::Food; break;
 					default:
-						GrfMsg(1, "CargoChangeInfo: Unknown town growth substitute value {}, setting to none.", substitute_type);
+						GrfMsg(Severity::Error, "CargoChangeInfo: Unknown town growth substitute value {}, setting to none.", substitute_type);
 						[[fallthrough]];
-					case 0xFF: cs->town_acceptance_effect = TAE_NONE; break;
+					case 0xFF: cs->town_acceptance_effect = TownAcceptanceEffect::None; break;
 				}
 				break;
 			}
@@ -150,12 +175,12 @@ static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteRe
 				uint8_t substitute_type = buf.ReadByte();
 
 				switch (substitute_type) {
-					case 0x00: cs->town_production_effect = TPE_PASSENGERS; break;
-					case 0x02: cs->town_production_effect = TPE_MAIL; break;
+					case 0x00: cs->town_production_effect = TownProductionEffect::Passengers; break;
+					case 0x02: cs->town_production_effect = TownProductionEffect::Mail; break;
 					default:
-						GrfMsg(1, "CargoChangeInfo: Unknown town production substitute value {}, setting to none.", substitute_type);
+						GrfMsg(Severity::Error, "CargoChangeInfo: Unknown town production substitute value {}, setting to none.", substitute_type);
 						[[fallthrough]];
-					case 0xFF: cs->town_production_effect = TPE_NONE; break;
+					case 0xFF: cs->town_production_effect = TownProductionEffect::None; break;
 				}
 				break;
 			}
@@ -165,7 +190,7 @@ static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteRe
 				break;
 
 			default:
-				ret = CIR_UNKNOWN;
+				ret = ChangeInfoResult::Unknown;
 				break;
 		}
 	}
@@ -173,5 +198,7 @@ static ChangeInfoResult CargoReserveInfo(uint first, uint last, int prop, ByteRe
 	return ret;
 }
 
-template <> ChangeInfoResult GrfChangeInfoHandler<GSF_CARGOES>::Reserve(uint first, uint last, int prop, ByteReader &buf) { return CargoReserveInfo(first, last, prop, buf); }
-template <> ChangeInfoResult GrfChangeInfoHandler<GSF_CARGOES>::Activation(uint, uint, int, ByteReader &) { return CIR_UNHANDLED; }
+/** @copydoc GrfChangeInfoHandler::Reserve */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::Cargoes>::Reserve(uint first, uint last, int prop, ByteReader &buf) { return CargoReserveInfo(first, last, prop, buf); }
+/** @copybrief GrfChangeInfoHandler::Activation @return Always ChangeInfoResult::Unhandled. */
+template <> ChangeInfoResult GrfChangeInfoHandler<GrfSpecFeature::Cargoes>::Activation(uint, uint, int, ByteReader &) { return ChangeInfoResult::Unhandled; }

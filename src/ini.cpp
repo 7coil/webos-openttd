@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file ini.cpp Definition of the IniItem class, related to reading/writing '*.ini' files. */
@@ -10,14 +10,13 @@
 #include "stdafx.h"
 #include "debug.h"
 #include "ini_type.h"
-#include "string_func.h"
 #include "fileio_func.h"
 #include <fstream>
 #ifdef __EMSCRIPTEN__
 #	include <emscripten.h>
 #endif
 
-#if (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 199309L) || (defined(_XOPEN_SOURCE) && _XOPEN_SOURCE >= 500)
+#if (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 199309L) || (defined(_XOPEN_SOURCE) && _XOPEN_SOURCE >= 500) || defined(__HAIKU__) || defined(__ANDROID__)
 # include <unistd.h>
 # include <fcntl.h>
 #endif
@@ -28,7 +27,7 @@
 
 /**
  * Create a new ini file with given group names.
- * @param list_group_names A list with group names that should be loaded as lists instead of variables. @see IGT_LIST
+ * @param list_group_names A list with group names that should be loaded as lists instead of variables. @see IniGroupType::List
  */
 IniFile::IniFile(const IniGroupNameList &list_group_names) : IniLoadFile(list_group_names)
 {
@@ -91,7 +90,7 @@ bool IniFile::SaveToDisk(const std::string &filename)
 	std::error_code ec;
 	std::filesystem::rename(OTTD2FS(file_new), OTTD2FS(filename), ec);
 	if (ec) {
-		Debug(misc, 0, "Renaming {} to {} failed; configuration not saved: {}", file_new, filename, ec.message());
+		Debug(Facility::Misc, Severity::Critical, "Renaming {} to {} failed; configuration not saved: {}", file_new, filename, ec.message());
 	}
 
 #ifdef __EMSCRIPTEN__

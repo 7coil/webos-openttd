@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file textbuf.cpp Textbuffer handling. */
@@ -16,7 +16,6 @@
 #include "gfx_type.h"
 #include "gfx_func.h"
 #include "gfx_layout.h"
-#include "window_func.h"
 
 #include "safeguards.h"
 
@@ -151,7 +150,7 @@ bool Textbuf::InsertChar(char32_t key)
  * @param marked Replace the currently marked text with the new text.
  * @param caret Move the caret to this point in the insertion string.
  * @param insert_location Position at which to insert the string.
- * @param replacement_end Replace all characters from #insert_location up to this location with the new string.
+ * @param replacement_end Replace all characters from insert_location up to this location with the new string.
  * @return True on successful change of Textbuf, or false otherwise.
  */
 bool Textbuf::InsertString(std::string_view str, bool marked, std::optional<size_t> caret, std::optional<size_t> insert_location, std::optional<size_t> replacement_end)
@@ -297,13 +296,13 @@ void Textbuf::UpdateStringIter()
 /** Update pixel width of the text. */
 void Textbuf::UpdateWidth()
 {
-	this->pixels = GetStringBoundingBox(this->buf, FS_NORMAL).width;
+	this->pixels = GetStringBoundingBox(this->buf, FontSize::Normal).width;
 }
 
 /** Update pixel position of the caret. */
 void Textbuf::UpdateCaretPosition()
 {
-	const auto pos = GetCharPosInString(this->buf, this->caretpos, FS_NORMAL);
+	const auto pos = GetCharPosInString(this->buf, this->caretpos, FontSize::Normal);
 	this->caretxoffs = _current_text_dir == TD_LTR ? pos.left : pos.right;
 }
 
@@ -311,8 +310,8 @@ void Textbuf::UpdateCaretPosition()
 void Textbuf::UpdateMarkedText()
 {
 	if (this->markend != 0) {
-		const auto pos = GetCharPosInString(this->buf, this->markpos, FS_NORMAL);
-		const auto end = GetCharPosInString(this->buf, this->markend, FS_NORMAL);
+		const auto pos = GetCharPosInString(this->buf, this->markpos, FontSize::Normal);
+		const auto end = GetCharPosInString(this->buf, this->markend, FontSize::Normal);
 		this->markxoffs = std::min(pos.left, end.left);
 		this->marklength = std::max(pos.right, end.right) - this->markxoffs;
 	} else {

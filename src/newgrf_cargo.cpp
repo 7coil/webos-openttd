@@ -2,13 +2,13 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file newgrf_cargo.cpp Implementation of NewGRF cargoes. */
 
 #include "stdafx.h"
-#include "debug.h"
+#include "cargotype.h"
 #include "newgrf_cargo.h"
 #include "newgrf_spritegroup.h"
 
@@ -26,12 +26,12 @@ struct CargoResolverObject : public ResolverObject {
 
 GrfSpecFeature CargoResolverObject::GetFeature() const
 {
-	return GSF_CARGOES;
+	return GrfSpecFeature::Cargoes;
 }
 
 uint32_t CargoResolverObject::GetDebugID() const
 {
-	return this->cargospec->label.base();
+	return FlattenNewGRFLabel(this->cargospec->label);
 }
 
 /**
@@ -82,7 +82,7 @@ CargoType GetCargoTranslation(uint8_t cargo, const GRFFile *grffile, bool usebit
 	/* We can't use GetCargoTranslationTable here as the usebit flag changes behaviour. */
 	/* Pre-version 7 uses the bitnum lookup from (standard in v8) instead of climate dependent in some places.. */
 	std::span<const CargoLabel> cargo_list;
-	if (grffile->grf_version < 7 && !usebit) {
+	if (grffile->grf_version < 7 && !usebit && !grffile->cargo_list_is_fallback) {
 		cargo_list = GetClimateDependentCargoTranslationTable();
 	} else if (!grffile->cargo_list.empty()) {
 		cargo_list = grffile->cargo_list;

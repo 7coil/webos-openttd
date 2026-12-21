@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file screenshot_pcx.cpp PCX screenshots provider. */
@@ -11,7 +11,7 @@
 #include "core/endian_func.hpp"
 #include "core/math_func.hpp"
 #include "debug.h"
-#include "fileio_func.h"
+#include "fileio_type.h"
 #include "screenshot_type.h"
 
 #include "safeguards.h"
@@ -41,14 +41,14 @@ class ScreenshotProvider_Pcx : public ScreenshotProvider {
 public:
 	ScreenshotProvider_Pcx() : ScreenshotProvider("pcx", "PCX", 20) {}
 
-	bool MakeImage(std::string_view name, const ScreenshotCallback &callb, uint w, uint h, int pixelformat, const Colour *palette) override
+	bool MakeImage(std::string_view name, const ScreenshotCallback &callb, uint w, uint h, int pixelformat, const Colour *palette) const override
 	{
 		uint maxlines;
 		uint y;
 		bool success;
 
 		if (pixelformat == 32) {
-			Debug(misc, 0, "Can't convert a 32bpp screenshot to PCX format. Please pick another format.");
+			Debug(Facility::Misc, Severity::Critical, "Can't convert a 32bpp screenshot to PCX format. Please pick another format.");
 			return false;
 		}
 		if (pixelformat != 8 || w == 0) return false;

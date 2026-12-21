@@ -2,7 +2,7 @@
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <http://www.gnu.org/licenses/>.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
 /** @file base.hpp Base for all blitters. */
@@ -10,7 +10,6 @@
 #ifndef BLITTER_BASE_HPP
 #define BLITTER_BASE_HPP
 
-#include "../spritecache.h"
 #include "../spriteloader/spriteloader.hpp"
 
 /** The modes of blitting we can do. */
@@ -56,6 +55,7 @@ public:
 	/**
 	 * Get the screen depth this blitter works for.
 	 *  This is either: 8, 16, 24 or 32.
+	 * @return Screen depth in bits per pixel.
 	 */
 	virtual uint8_t GetScreenDepth() = 0;
 
@@ -66,6 +66,9 @@ public:
 
 	/**
 	 * Draw an image to the screen, given an amount of params defined above.
+	 * @param bp Parameters for the blitting of the image.
+	 * @param mode The blitting mode to perform.
+	 * @param zoom The zoom level to draw at.
 	 */
 	virtual void Draw(Blitter::BlitterParams *bp, BlitterMode mode, ZoomLevel zoom) = 0;
 
@@ -188,6 +191,7 @@ public:
 
 	/**
 	 * Does this blitter require a separate animation buffer from the video backend?
+	 * @return \c true when the backend uses a separate buffer for animation.
 	 */
 	virtual bool NeedsAnimationBuffer()
 	{
@@ -196,6 +200,7 @@ public:
 
 	/**
 	 * Get the name of the blitter, the same as the Factory-instance returns.
+	 * @return The name.
 	 */
 	virtual std::string_view GetName() = 0;
 
@@ -203,8 +208,6 @@ public:
 	 * Post resize event
 	 */
 	virtual void PostResize() { };
-
-	virtual ~Blitter() = default;
 
 	template <typename SetPixelT> void DrawLineGeneric(int x, int y, int x2, int y2, int screen_width, int screen_height, int width, int dash, SetPixelT set_pixel);
 
