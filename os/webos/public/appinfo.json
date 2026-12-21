@@ -1,6 +1,6 @@
 {
   "id": "com.leondrolio.x.openttd",
-  "version": "15.3.4",
+  "version": "16.0.0",
   "vendor": "leondrolio.com",
   "type": "native",
   "main": "openttd",

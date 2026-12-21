@@ -111,8 +111,8 @@ Never change the app `id` (`com.leondrolio.x.openttd`): a new id installs as a s
 2. Tag that commit as `webos-<version>` and push the tag:
 
 ```sh
-git tag webos-15.3.3
-git push origin webos-15.3.3
+git tag webos-16.0.0
+git push origin webos-16.0.0
 ```
 
 The `CI (LG WebOS)` workflow then builds the package and publishes a GitHub release with the `.ipk` and `manifest.json` attached.
